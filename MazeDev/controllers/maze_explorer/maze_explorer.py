@@ -107,12 +107,38 @@ class Explorer:
                 self.step(0, clip(error * 36, 7.45))
         raise End('turn timeout')
 
-    def distance(self):
+    def distance(self, arrived=None):
         samples = [self.range]
+        sides = []
         for _ in range(4):
             self.step()
             samples.append(self.range)
+            if arrived is not None:
+                sides.append((self.ps[2].getValue(), self.ps[5].getValue()))
+        if sides:
+            self.side_fix(arrived, [median(s) for s in zip(*sides)])
         return median(samples)
+
+    def side_fix(self, cell, sensors):
+        # Passive Task A update during the existing cell-centre range sample.
+        # ps2 looks right, ps5 left. Ignore the noisy far end of the IR table.
+        for offset, raw in zip((-1, 1), sensors):
+            d = (self.face + offset) % 4
+            if self.grid.edges[cell][d] is not True or not 94 <= raw <= 158:
+                continue
+            gap = float(np.interp(raw, [67.19, 104.09, 120, 158.03], [.07, .06, .05, .04]))
+            # Half pitch minus sensor offset and half wall thickness.
+            component = d % 2
+            sign = 1 if d < 2 else -1
+            target = centre(cell)[component] + sign * (.125 - .031 - .010 - gap)
+            delta = target - (self.x, self.y)[component]
+            if .012 < abs(delta) < .055:
+                if component == 0:
+                    self.x += delta
+                else:
+                    self.y += delta
+                print(f'[side] t={self.t} axis={component} delta={delta:.4f}')
+                return
 
     def fix(self, distance):
         # Facing an axis-aligned wall: its centre line is on the 25 cm lattice.
@@ -249,7 +275,7 @@ class Explorer:
             raise End('translation timeout')
         self.step()
         self.turn(d)
-        self.fix(self.distance())
+        self.fix(self.distance(nxt))
         if self.cell in self.ice_cells:
             print(f'[recovery] t={self.t} exited={self.cell} peak={peak:.4f} yaw_residual={self.angle():.4f}')
         self.cell = nxt

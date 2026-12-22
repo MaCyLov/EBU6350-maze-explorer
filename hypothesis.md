@@ -40,3 +40,10 @@ Apply the existing transverse heading calibration to ordinary 90-degree
 turns on the final route, without extra stops. No change to the rule or
 hypothesis. Repeat all six trials with the same v3 source. The pilot
 v2 OFF1 stopped at 600 s but lacked referee files on shutdown.
+
+### Before passive lateral range trials (v4)
+
+Full maze417 exploration showed 30.89 mm of cross-track drift in v2.
+Use existing side IR readings beside known walls during normal Task A
+sampling in both conditions. Keep the same Task C rule, hypothesis and
+protocol. Repeat the six trials independently of earlier versions.

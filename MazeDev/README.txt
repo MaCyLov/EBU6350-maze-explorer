@@ -34,6 +34,9 @@ same-direction range discrepancies above 40 mm trigger an active recheck
 when armed. Confidence below 0.5 causes a stop, alignment and a fresh
 median measurement. The cooldown is 1.5 s. If no check is needed,
 confidence_log.csv contains only the header. Normal grid fixes continue.
+Task A also samples side IR during the existing cell-centre measurement
+and uses nearby transverse walls at ordinary turns on the final route.
+These passive updates run in both experimental conditions.
 
 EXPERIMENT ONLY
 Before launching Webots, set MAZE_MAP=maze417 and MAZE_SIGN_SEED=12345.

@@ -53,6 +53,14 @@ def audit(folder):
     print('Events above 10 cm',sum(np.diff((error[:first+1]>.10).astype(int))==1),
           'checks below 3 cm / all',sum(e<.03 for e in check_errors),len(readings))
     print('All other reachable cells before goal:',set(cells[:first])==reachable-{goal})
+    peak = float(error[:first+1].max())
+    print('Low-error/no-check condition:', peak <= .03 and not readings)
+    return dict(maze=maze, visited=len(set(cells[:first+1])), reachable=len(reachable),
+                mean_mm=round(float(error[:first+1].mean())*1000, 3),
+                peak_mm=round(peak*1000, 3), checks=len(readings),
+                unnecessary=sum(e<.03 for e in check_errors),
+                low_error_no_check=peak<=.03 and not readings,
+                goal_s=times[first], shortest=length, driven=len(path)-1)
 
 
 if __name__ == '__main__':

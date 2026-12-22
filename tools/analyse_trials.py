@@ -11,11 +11,11 @@ from evaluate import matched, ROOT, read_csv
 
 
 def analyse():
-    out = ROOT/'analysis/task_c_v3'
+    out = ROOT/'analysis/task_c_v4'
     out.mkdir(exist_ok=True)
     fig, ax = plt.subplots(figsize=(7,3.35), layout='constrained')
     trials, events, groups, samples = [], [], {}, {}
-    base = ROOT/'runs/task_c_v3'
+    base = ROOT/'runs/task_c_v4'
     for mode, colour in [('off','#c25117'), ('on','#006c86')]:
         means, curves = [], []
         for i, style in enumerate(['-', '--', ':'],1):
@@ -51,7 +51,7 @@ def analyse():
     for filename,header,rows in [('trials','trial,reason,stop_s,N,mean_cm,max_cm,firings,high,unnecessary',trials),
                                  ('events','trial,time,confidence,dx,dy,dheading,error_cm,classification',events)]:
         with (out/(filename+'.csv')).open('w',newline='') as f:
-            w=csv.writer(f)
+            w=csv.writer(f, lineterminator='\n')
             w.writerow(header.split(','))
             w.writerows(rows)
     reduction = 100*(1-groups['on']['mean']/groups['off']['mean'])
