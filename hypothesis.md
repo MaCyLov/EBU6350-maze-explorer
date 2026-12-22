@@ -8,3 +8,7 @@ Hypothesis: Across three trials per condition, the mean of the trial mean planar
 
 Protocol: maze417, seed 12345. Stop at 600 s, goal entry or any proximity reading above 1000, whichever occurs first. Compare matched timestamps, without extending early terminated traces.
 Tue Dec 22 02:41:51 UTC 2026
+
+## Calibration amendment before any fixed-layout trials
+Two random engineering runs showed many interventions below 3 cm caused by ordinary steering slip. Retain the same rule and hypothesis but replace the 0.055 rad divisor by 0.16 rad to reject transient skid. Use a 1.5 s cooldown and a 0.75 exponential smoothing factor on range residuals. The signed turning discrepancy retains 0.86 of its previous value per sample. The threshold remains 0.5. The 0.032 m range scale is unchanged.
+Tue Dec 22 02:45:31 UTC 2026

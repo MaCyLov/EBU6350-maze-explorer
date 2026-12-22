@@ -1,36 +1,247 @@
-"""Webots R2025a device check. Wheels stay stopped until motion control is added."""
-import sys
+"""EBU6350 e-puck2. Run from Webots, not as a standalone program."""
+import os
+from math import atan2, sin, cos, pi
+from statistics import median
+import numpy as np
+from PIL import Image
 from controller import Robot
+from grid import Grid, centre, neighbour, SIDE, GOAL
+from outputs import Evidence
+from vision import templates, recognise
 
 RULE_ON = True
+TRIAL = os.environ.get('CR_TRIAL', '')
+if TRIAL in ('on', 'off'):
+    RULE_ON = TRIAL == 'on'
+QUARTER = pi / 2
+RAW = [19.8, 58.5, 111, 218.9, 531.9, 1052, 1780.5, 2000]
+METRES = [0, .05, .10, .20, .50, 1, 1.70, 2]
 
 
-def main():
-    robot = Robot()
-    dt = int(robot.getBasicTimeStep())
-    for side in ("left", "right"):
-        motor = robot.getDevice(f"{side} wheel motor")
-        motor.setPosition(float("inf"))
-        motor.setVelocity(0.0)
-    names = ["left wheel sensor", "right wheel sensor", "gyro", "tof", "camera"]
-    names.extend(f"ps{i}" for i in range(8))
-    devices = {name: robot.getDevice(name) for name in names}
-    for sensor in devices.values():
-        sensor.enable(dt)
-    for _ in range(5):
-        if robot.step(dt) == -1:
+def wrap(angle):
+    return atan2(sin(angle), cos(angle))
+
+
+def clip(x, limit):
+    return min(limit, max(-limit, x))
+
+
+class End(Exception):
+    pass
+
+
+class Explorer:
+    def __init__(self):
+        self.robot = Robot()
+        self.dt = int(self.robot.getBasicTimeStep())
+        self.grid, self.out = Grid(), Evidence()
+        self.cell, self.face = (1, 1), 0
+        self.x, self.y = centre(self.cell)
+        self.yaw = self.t = self.left = self.right = 0.
+        self.motors = [self.robot.getDevice(s + ' wheel motor') for s in ('left', 'right')]
+        for m in self.motors:
+            m.setPosition(float('inf'))
+            m.setVelocity(0)
+        self.enc = [self.robot.getDevice(s + ' wheel sensor') for s in ('left', 'right')]
+        self.ps = [self.robot.getDevice('ps' + str(i)) for i in range(8)]
+        self.tof = self.robot.getDevice('tof')
+        self.gyro = self.robot.getDevice('gyro')
+        self.cam = self.robot.getDevice('camera')
+        for device in [*self.enc, *self.ps, self.tof, self.gyro]:
+            device.enable(self.dt)
+        self.masks = templates()
+        self.cooldown = self.residual = self.slip = 0.
+        self.confidence = 1.
+        self.grid.visited.add(self.cell)
+        self.out.record(self.grid, 0)
+
+    def step(self, speed=0., steer=0., ray=None):
+        for motor, command in zip(self.motors, (speed - steer, speed + steer)):
+            motor.setVelocity(clip(command, 7.5))
+        if self.robot.step(self.dt) == -1:
+            raise SystemExit
+        self.t = round(self.robot.getTime(), 3)
+        l, r = (e.getValue() for e in self.enc)
+        dl, dr = .02 * (l - self.left), .02 * (r - self.right)
+        self.left, self.right = l, r
+        dyaw = self.gyro.getValues()[2] * self.dt / 7510000
+        self.x += .5 * (dl + dr) * cos(self.yaw + dyaw / 2)
+        self.y += .5 * (dl + dr) * sin(self.yaw + dyaw / 2)
+        self.yaw = wrap(self.yaw + dyaw)
+        self.range = float(np.interp(self.tof.getValue(), RAW, METRES))
+        self.out.pose.write(f'{self.t:.3f},{self.x:.6f},{self.y:.6f},{self.yaw:.6f}\n')
+        if ray is None:
+            self.residual = self.slip = 0.
+        else:
+            self.slip = .86 * self.slip + (dr - dl) / .052 - dyaw
+            error = ray - self.axis() - self.range
+            reliable = self.range < 1.25 and abs(error) < .11 and abs(self.angle()) < .065
+            self.residual = .75 * self.residual + (.25 * error if reliable else 0.)
+        self.confidence = 1 / (1 + max(abs(self.residual) / .032, abs(self.slip) / .16))
+        if TRIAL in ('on', 'off') and self.t >= 600:
+            raise End('600s')
+        if TRIAL in ('on', 'off') and max(p.getValue() for p in self.ps) > 1000:
+            raise End('proximity')
+        if self.out.end and self.x > 3.54 and self.y < -3.54:
+            self.out.goal = self.out.goal or self.t
+            self.grid.visited.add(GOAL)
+            raise End('goal')
+
+    def axis(self):
+        return (self.x, self.y, -self.x, -self.y)[self.face]
+
+    def angle(self):
+        return wrap(self.face * QUARTER - self.yaw)
+
+    def turn(self, direction):
+        self.face = direction
+        for i in range(240):
+            error = self.angle()
+            if abs(error) < .009:
+                self.step()
+                if abs(self.angle()) < .014:
+                    return
+            else:
+                self.step(0, clip(error * 36, 7.45))
+        raise End('turn timeout')
+
+    def distance(self):
+        samples = [self.range]
+        for _ in range(4):
+            self.step()
+            samples.append(self.range)
+        return median(samples)
+
+    def fix(self, distance):
+        # Facing an axis-aligned wall: its centre line is on the 25 cm lattice.
+        # Offset from range sensor to robot centre plus half the wall thickness.
+        if distance > 1.15:
             return
-    cam = devices["camera"]
-    frame = cam.getImage()
-    assert len(frame) == 4 * cam.getWidth() * cam.getHeight()
-    print(f"[ready] Python {sys.version.split()[0]} {sys.executable}, dt={dt}ms, "
-          f"camera={cam.getWidth()}x{cam.getHeight()}, frame={len(frame)} bytes, "
-          f"gyro={devices['gyro'].getValues()}, tof={devices['tof'].getValue()}, "
-          f"IR={[devices[f'ps{i}'].getValue() for i in range(8)]}, "
-          f"encoders={[devices[n].getValue() for n in names[:2]]}", flush=True)
-    while robot.step(dt) != -1:
-        pass
+        wall = self.axis() + distance + .044
+        delta = round(wall / .25) * .25 - wall
+        if abs(delta) < .09:
+            self.x += delta * cos(self.face * QUARTER)
+            self.y += delta * sin(self.face * QUARTER)
+
+    def check(self):
+        before = self.x, self.y, self.yaw
+        t, confidence = self.t, self.confidence
+        self.step()
+        self.turn(self.face)
+        self.fix(self.distance())
+        dx, dy, da = self.x - before[0], self.y - before[1], wrap(self.yaw - before[2])
+        self.out.checks.write(f'{t:.3f},{confidence:.5f},{dx:.6f},{dy:.6f},{da:.6f}\n')
+        print(f'[check] t={t} confidence={confidence:.3f} correction={dx:.3f},{dy:.3f},{da:.3f}')
+        self.cooldown = self.t + 1.5
+
+    def photo(self, cell):
+        self.cam.enable(self.dt)
+        self.step()
+        self.step()
+        image = Image.frombytes('RGBA', (160, 120), self.cam.getImage(), 'raw', 'BGRA').convert('RGB')
+        self.cam.disable()
+        result = recognise(image, self.range, self.masks)
+        if result:
+            n, score = result
+            if score > self.out.signs.get(n, (0,))[0]:
+                self.out.signs[n] = (score, cell, self.face, self.t)
+                image.save(f'signs/sign_{n}.png')
+                print(f'[sign] t={self.t} number={n} score={score:.3f} cell={cell} side={SIDE[self.face]}')
+
+    def scan(self):
+        edges = self.grid.edges[self.cell]
+        directions = {d for d, value in enumerate(edges) if value is None}
+        # A shared wall observed from its other side may carry an unseen sign.
+        directions.update(d for d in range(4) if edges[d] and edges[(d+2)%4] is not True)
+        incoming = self.face
+        calibrated = False
+        while directions:
+            d = min(directions, key=lambda k: min((k-self.face)%4, (self.face-k)%4))
+            directions.remove(d)
+            self.turn(d)
+            dist = self.distance()
+            self.grid.observe(self.cell, d, dist < .195)
+            old_x, old_y = self.x, self.y
+            self.fix(dist)
+            # A transverse range after a straight move also measures cross-track drift.
+            if not calibrated and (incoming - d) % 2 and dist < .42 and self.cell != (1, 1):
+                lateral = (self.y-old_y, old_x-self.x, old_y-self.y, self.x-old_x)[incoming]
+                self.yaw = wrap(self.yaw + clip(.12 * lateral / .25, .005))
+                calibrated = True
+            if dist < .195:
+                self.photo(self.cell)
+
+    def drive(self, d):
+        self.turn(d)
+        nxt = neighbour(self.cell, d)
+        x, y = centre(nxt)
+        dist = self.distance()
+        self.fix(dist)
+        ray = self.axis() + dist
+        captured = entered = False
+        for i in range(180):
+            dx, dy = x - self.x, y - self.y
+            remaining = (dx, dy, -dx, -dy)[d]
+            if remaining < .125 and not entered:
+                entered = True
+                if self.out.end and nxt == GOAL:
+                    self.out.goal = self.t
+                self.out.record(self.grid, self.t)
+            if remaining < .002:
+                break
+            if not captured and .145 < self.range < .18 and remaining < .13:
+                self.photo(nxt)
+                captured = True
+                continue
+            if self.range < .045 and abs(self.angle()) < .15:
+                break
+            lateral = (dy, -dx, -dy, dx)[d]
+            target = clip(atan2(lateral, max(.08, remaining)), .14)
+            steer = clip(14 * (self.angle() + target), 3.)
+            self.step(min(7.35, remaining * 950), steer, ray)
+            if RULE_ON and self.confidence < .5 and self.t > self.cooldown:
+                self.check()
+        else:
+            raise End('translation timeout')
+        self.step()
+        self.turn(d)
+        self.fix(self.distance())
+        self.cell = nxt
+        new = nxt not in self.grid.visited
+        self.grid.visited.add(nxt)
+        self.out.record(self.grid, self.t)
+        if new:
+            self.scan()
+        print(f'[cell] {self.t} {nxt} {SIDE[d]} x={self.x:.3f} y={self.y:.3f} a={self.yaw:.3f} visited={len(self.grid.visited)} signs={len(self.out.signs)}')
+
+    def run(self):
+        try:
+            for _ in range(6):
+                self.step()
+            print(f'[start] dt={self.dt} rule={RULE_ON} trial={TRIAL or "normal"}')
+            self.scan()
+            while True:
+                self.out.record(self.grid, self.t)
+                path = self.grid.route(self.cell, self.face)
+                if path is None:
+                    break
+                self.drive(path[0])
+            self.out.end = self.t
+            path = self.grid.route(self.cell, self.face, True)
+            print('[plan]', path)
+            if not path:
+                raise End('no known path to goal')
+            for d in path:
+                self.drive(d)
+            raise End('path exhausted')
+        except End as reason:
+            for m in self.motors:
+                m.setVelocity(0)
+            self.out.record(self.grid, self.t)
+            print(f'[stop] t={self.t} reason={reason} cell={self.cell} heading={self.yaw:.4f}')
+            while self.robot.step(self.dt) != -1:
+                pass
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    Explorer().run()
