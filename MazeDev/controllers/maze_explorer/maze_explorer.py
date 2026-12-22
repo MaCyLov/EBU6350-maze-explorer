@@ -7,6 +7,7 @@ from PIL import Image
 from controller import Robot
 from grid import Grid, centre, neighbour, SIDE, GOAL
 from outputs import Evidence
+from monitor import OFFSET, PositionMonitor, reference
 from vision import templates, recognise, ice_ahead
 
 RULE_ON = True
@@ -51,7 +52,8 @@ class Explorer:
             device.enable(self.dt)
         self.masks = templates()
         self.ice_cells = set()
-        self.cooldown = self.residual = self.slip = 0.
+        self.cooldown = 0.
+        self.monitor = PositionMonitor()
         self.confidence = 1.
         self.grid.visited.add(self.cell)
         self.out.record(self.grid, 0)
@@ -71,14 +73,7 @@ class Explorer:
         self.yaw = wrap(self.yaw + dyaw)
         self.range = float(np.interp(self.tof.getValue(), RAW, METRES))
         self.out.pose.write(f'{self.t:.3f},{self.x:.6f},{self.y:.6f},{self.yaw:.6f}\n')
-        if ray is None:
-            self.residual = self.slip = 0.
-        else:
-            self.slip = .86 * self.slip + (dr - dl) / .052 - dyaw
-            error = ray - self.axis() - self.range
-            reliable = self.range < 1.25 and abs(error) < .11 and abs(self.angle()) < .065
-            self.residual = .75 * self.residual + (.25 * error if reliable else 0.)
-        self.confidence = 1 / (1 + max(abs(self.residual) / .032, abs(self.slip) / .16))
+        self.confidence = self.monitor.update(ray, self.axis(), self.range, self.angle())
         if TRIAL in ('on', 'off') and self.t >= 600:
             raise End('600s')
         if TRIAL in ('on', 'off') and max(p.getValue() for p in self.ps) > 1000:
@@ -87,6 +82,8 @@ class Explorer:
             self.out.goal = self.t
             self.grid.visited.add(GOAL)
             self.out.record(self.grid, self.t)
+            if TRIAL in ('on', 'off'):
+                raise End('goal')
         if self.out.end and self.x > 3.54 and self.y < -3.54:
             self.out.goal = self.out.goal or self.t
             self.grid.visited.add(GOAL)
@@ -122,18 +119,23 @@ class Explorer:
         # Offset from range sensor to robot centre plus half the wall thickness.
         if distance > 1.15:
             return
-        wall = self.axis() + distance + .044
+        wall = self.axis() + distance + OFFSET
         delta = round(wall / .25) * .25 - wall
         if abs(delta) < .09:
             self.x += delta * cos(self.face * QUARTER)
             self.y += delta * sin(self.face * QUARTER)
 
-    def check(self):
+    def check(self, wall):
         before = self.x, self.y, self.yaw
         t, confidence = self.t, self.confidence
         self.step()
         self.turn(self.face)
-        self.fix(self.distance())
+        distance = self.distance()
+        delta = wall - self.axis() - distance - OFFSET
+        # A fresh measurement must agree before applying a large correction.
+        if .045 <= distance <= 1.15 and abs(delta) < .20:
+            self.x += delta * cos(self.face * QUARTER)
+            self.y += delta * sin(self.face * QUARTER)
         dx, dy, da = self.x - before[0], self.y - before[1], wrap(self.yaw - before[2])
         self.out.checks.write(f'{t:.3f},{confidence:.5f},{dx:.6f},{dy:.6f},{da:.6f}\n')
         print(f'[check] t={t} confidence={confidence:.3f} correction={dx:.3f},{dy:.3f},{da:.3f}')
@@ -187,7 +189,7 @@ class Explorer:
         x, y = centre(nxt)
         dist = self.distance()
         self.fix(dist)
-        ray = self.axis() + dist
+        ray = reference(self.axis(), dist)
         self.cam.enable(self.dt)
         self.step()
         self.step()
@@ -235,7 +237,7 @@ class Explorer:
             peak = max(peak, abs(self.angle()))
             self.step(min(7.35, remaining * 950), steer, ray)
             if RULE_ON and self.confidence < .5 and self.t > self.cooldown:
-                self.check()
+                self.check(ray)
         else:
             raise End('translation timeout')
         self.step()

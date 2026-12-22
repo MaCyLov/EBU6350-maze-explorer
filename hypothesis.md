@@ -16,3 +16,19 @@ Tue Dec 22 02:45:31 UTC 2026
 ## Trial setup note
 A preliminary ON launch did not capture controller stdout. Its pose log stopped at 187.648 s after a restart on ice. This diagnostic is archived separately as console_pilot. Before the six measured trials we changed the common locomotion policy to coast through straight ice cells. The registered confidence function, effect size, seed, stop criteria and comparison remain as above. No OFF data were collected in the pilot.
 Tue Dec 22 02:49:58 UTC 2026
+
+## Follow-up protocol, before testing the revised controller
+
+The original six runs remain the baseline. The follow-up addresses false
+alarms seen in those data. Keep the rule sentence, threshold, numerical
+hypothesis (at least 10% reduction), layout, seed and stopping criteria above.
+Expect a possible null result if routine corrections already suffice.
+Record the new six trials separately. Do not pool versions.
+
+During straight travel anchor a reliable initial ToF return to a wall on
+the 0.25 m lattice. Compare the projected live wall position with this
+fixed reference. Require three consecutive reliable residuals of the
+same sign. Use their smallest magnitude divided by 0.040 m as S in
+1/(1+S). Angular skid alone is not evidence of translation error.
+Keep the 1.5 s cooldown. Recheck the same wall after stopping and aligning.
+Also count unnecessary firings and check peak error on full layouts.

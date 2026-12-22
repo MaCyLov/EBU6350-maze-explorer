@@ -22,11 +22,18 @@ Copy the folder before running if you want to retain the submitted example.
 
 CONTROLLER FILES
 controllers/maze_explorer/maze_explorer.py  sensor updates, control, exploration
+controllers/maze_explorer/monitor.py        wall reference and confidence rule
 controllers/maze_explorer/grid.py           shared wall edges and BFS routing
 controllers/maze_explorer/vision.py         floor segmentation and digit matching
 controllers/maze_explorer/templates/        supplied sign templates copied locally
 controllers/maze_explorer/outputs.py        incremental evidence files
 controllers/maze_explorer/check_outputs.m   supplied MATLAB format checker
+
+During straight driving, a reliable wall reference and three consecutive
+same-direction range discrepancies above 40 mm trigger an active recheck
+when armed. Confidence below 0.5 causes a stop, alignment and a fresh
+median measurement. The cooldown is 1.5 s. If no check is needed,
+confidence_log.csv contains only the header. Normal grid fixes continue.
 
 EXPERIMENT ONLY
 Before launching Webots, set MAZE_MAP=maze417 and MAZE_SIGN_SEED=12345.
