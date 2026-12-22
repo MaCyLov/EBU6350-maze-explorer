@@ -19,3 +19,5 @@ runs/
 !deliverables/*.docx
 !deliverables/*.mp4
 !deliverables/*.zip
+!deliverables/v5/Webots-project.zip
+!deliverables/v5/Presentation.pdf

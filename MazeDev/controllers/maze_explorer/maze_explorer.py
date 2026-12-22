@@ -7,7 +7,8 @@ from PIL import Image
 from controller import Robot
 from grid import Grid, centre, neighbour, SIDE, GOAL
 from outputs import Evidence
-from vision import templates, recognise, ice_ahead
+from monitor import OFFSET, PositionMonitor, reference
+from vision import templates, recognise, ice_ahead, floor_offset
 
 RULE_ON = True
 TRIAL = os.environ.get('CR_TRIAL', '')
@@ -51,7 +52,8 @@ class Explorer:
             device.enable(self.dt)
         self.masks = templates()
         self.ice_cells = set()
-        self.cooldown = self.residual = self.slip = 0.
+        self.cooldown = 0.
+        self.monitor = PositionMonitor()
         self.confidence = 1.
         self.grid.visited.add(self.cell)
         self.out.record(self.grid, 0)
@@ -71,14 +73,7 @@ class Explorer:
         self.yaw = wrap(self.yaw + dyaw)
         self.range = float(np.interp(self.tof.getValue(), RAW, METRES))
         self.out.pose.write(f'{self.t:.3f},{self.x:.6f},{self.y:.6f},{self.yaw:.6f}\n')
-        if ray is None:
-            self.residual = self.slip = 0.
-        else:
-            self.slip = .86 * self.slip + (dr - dl) / .052 - dyaw
-            error = ray - self.axis() - self.range
-            reliable = self.range < 1.25 and abs(error) < .11 and abs(self.angle()) < .065
-            self.residual = .75 * self.residual + (.25 * error if reliable else 0.)
-        self.confidence = 1 / (1 + max(abs(self.residual) / .032, abs(self.slip) / .16))
+        self.confidence = self.monitor.update(ray, self.axis(), self.range, self.angle())
         if TRIAL in ('on', 'off') and self.t >= 600:
             raise End('600s')
         if TRIAL in ('on', 'off') and max(p.getValue() for p in self.ps) > 1000:
@@ -87,6 +82,8 @@ class Explorer:
             self.out.goal = self.t
             self.grid.visited.add(GOAL)
             self.out.record(self.grid, self.t)
+            if TRIAL in ('on', 'off'):
+                raise End('goal')
         if self.out.end and self.x > 3.54 and self.y < -3.54:
             self.out.goal = self.out.goal or self.t
             self.grid.visited.add(GOAL)
@@ -110,30 +107,61 @@ class Explorer:
                 self.step(0, clip(error * 36, 7.45))
         raise End('turn timeout')
 
-    def distance(self):
+    def distance(self, arrived=None):
         samples = [self.range]
+        sides = []
         for _ in range(4):
             self.step()
             samples.append(self.range)
+            if arrived is not None:
+                sides.append((self.ps[2].getValue(), self.ps[5].getValue()))
+        if sides:
+            self.side_fix(arrived, [median(s) for s in zip(*sides)])
         return median(samples)
+
+    def side_fix(self, cell, sensors):
+        # Passive Task A update during the existing cell-centre range sample.
+        # ps2 looks right, ps5 left. Ignore the noisy far end of the IR table.
+        for offset, raw in zip((-1, 1), sensors):
+            d = (self.face + offset) % 4
+            if self.grid.edges[cell][d] is not True or not 94 <= raw <= 158:
+                continue
+            gap = float(np.interp(raw, [67.19, 104.09, 120, 158.03], [.07, .06, .05, .04]))
+            # Half pitch minus sensor offset and half wall thickness.
+            component = d % 2
+            sign = 1 if d < 2 else -1
+            target = centre(cell)[component] + sign * (.125 - .031 - .010 - gap)
+            delta = target - (self.x, self.y)[component]
+            if .012 < abs(delta) < .055:
+                if component == 0:
+                    self.x += delta
+                else:
+                    self.y += delta
+                print(f'[side] t={self.t} axis={component} delta={delta:.4f}')
+                return
 
     def fix(self, distance):
         # Facing an axis-aligned wall: its centre line is on the 25 cm lattice.
         # Offset from range sensor to robot centre plus half the wall thickness.
         if distance > 1.15:
             return
-        wall = self.axis() + distance + .044
+        wall = self.axis() + distance + OFFSET
         delta = round(wall / .25) * .25 - wall
         if abs(delta) < .09:
             self.x += delta * cos(self.face * QUARTER)
             self.y += delta * sin(self.face * QUARTER)
 
-    def check(self):
+    def check(self, wall):
         before = self.x, self.y, self.yaw
         t, confidence = self.t, self.confidence
         self.step()
         self.turn(self.face)
-        self.fix(self.distance())
+        distance = self.distance()
+        delta = wall - self.axis() - distance - OFFSET
+        # A fresh measurement must agree before applying a large correction.
+        if .045 <= distance <= 1.15 and abs(delta) < .20:
+            self.x += delta * cos(self.face * QUARTER)
+            self.y += delta * sin(self.face * QUARTER)
         dx, dy, da = self.x - before[0], self.y - before[1], wrap(self.yaw - before[2])
         self.out.checks.write(f'{t:.3f},{confidence:.5f},{dx:.6f},{dy:.6f},{da:.6f}\n')
         print(f'[check] t={t} confidence={confidence:.3f} correction={dx:.3f},{dy:.3f},{da:.3f}')
@@ -181,21 +209,50 @@ class Explorer:
         for side in ((d+1)%4, (d-1)%4):
             self.grid.observe(self.cell, side, True)
 
+    def correct_lateral(self, frame):
+        # Reuse the routine ice image. No extra measurement or turn.
+        observed = floor_offset(frame, self.angle())
+        if observed is None:
+            return
+        cx, cy = centre(self.cell)
+        dx, dy = self.x - cx, self.y - cy
+        lateral = (dy, -dx, -dy, dx)[self.face]
+        delta = observed - lateral
+        # The image also includes heading drift over its look-ahead distance.
+        # Ignore small discrepancies and reject possible seam mismatches.
+        if .012 < abs(delta) < .045:
+            shift = .7 * delta
+            self.x -= shift * sin(self.face * QUARTER)
+            self.y += shift * cos(self.face * QUARTER)
+            self.yaw = wrap(self.yaw + clip(.12 * shift / .25, .005))
+            print(f'[floor] t={self.t} offset={observed:.4f} shift={shift:.4f}')
+
     def drive(self, d):
+        incoming = self.face
         self.turn(d)
         nxt = neighbour(self.cell, d)
         x, y = centre(nxt)
         dist = self.distance()
+        old_x, old_y = self.x, self.y
         self.fix(dist)
-        ray = self.axis() + dist
+        # On the final route there are no scans. A normal right-angle
+        # turn exposes cross-track drift from the preceding straight run.
+        if self.out.end and (incoming - d) % 2 and dist < .42:
+            lateral = (self.y-old_y, old_x-self.x, old_y-self.y, self.x-old_x)[incoming]
+            self.yaw = wrap(self.yaw + clip(.12 * lateral / .25, .005))
+        ray = reference(self.axis(), dist)
         self.cam.enable(self.dt)
         self.step()
         self.step()
-        if ice_ahead(self.cam.getImage()) and nxt != GOAL and dist > .43:
+        frame = self.cam.getImage()
+        ice = ice_ahead(frame)
+        if ice and nxt != GOAL and dist > .43:
             self.ice_cells.add(nxt)
             print(f'[ice] t={self.t} ahead={nxt} heading={SIDE[d]}')
         self.cam.disable()
         crossing = self.cell in self.ice_cells or nxt in self.ice_cells
+        if not crossing and not ice and incoming == d and abs(self.angle()) < .02:
+            self.correct_lateral(frame)
         # Carry momentum across the patch. Restarting from rest with one
         # wheel on ice can turn encoder motion into almost pure wheel spin.
         beyond = neighbour(nxt, d)
@@ -235,12 +292,12 @@ class Explorer:
             peak = max(peak, abs(self.angle()))
             self.step(min(7.35, remaining * 950), steer, ray)
             if RULE_ON and self.confidence < .5 and self.t > self.cooldown:
-                self.check()
+                self.check(ray)
         else:
             raise End('translation timeout')
         self.step()
         self.turn(d)
-        self.fix(self.distance())
+        self.fix(self.distance(nxt))
         if self.cell in self.ice_cells:
             print(f'[recovery] t={self.t} exited={self.cell} peak={peak:.4f} yaw_residual={self.angle():.4f}')
         self.cell = nxt

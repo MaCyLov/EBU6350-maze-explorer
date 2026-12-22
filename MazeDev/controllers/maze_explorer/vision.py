@@ -52,3 +52,27 @@ def ice_ahead(frame):
     b, g, r = np.frombuffer(frame, np.uint8).reshape(120, 160, 4)[86:108, 20:140, :3].astype(int).transpose(2, 0, 1)
     ice = (b > r + 9) & (g > r + 5) & (b > 120)
     return bool(ice.sum() > 470)
+
+
+def floor_offset(frame, heading_error):
+    """Signed left offset (metres) from a straight floor seam, or None.
+
+    The supplied floor repeats twice per 25 cm tile. On the lower image
+    rows, a 28 mm high horizontal camera sees the centre seam only.
+    Reject low contrast, non-wood pixels and inconsistent projections.
+    """
+    rgb = np.frombuffer(frame, np.uint8).reshape(120, 160, 4)[90:118, :, 2::-1].astype(int)
+    red, green, blue = rgb.transpose(2, 0, 1)
+    wood = (red > green + 10) & (red > blue + 10)
+    contrast = abs(red[:, 2:] - red[:, :-2])
+    mask = wood[:, 2:] & wood[:, :-2] & (contrast > 65)
+    row, col = np.where(mask)
+    if len(np.unique(row)) < 18:
+        return None
+    # Positive heading_error means the chassis points right of the axis.
+    scale = .028 / (row + 90.5 - 60)
+    offsets = (col + 1.5 - 80) * scale + (.030 + 179 * scale) * heading_error
+    offset = float(np.median(offsets))
+    if abs(offset) > .05 or np.percentile(abs(offsets - offset), 80) > .0025:
+        return None
+    return offset

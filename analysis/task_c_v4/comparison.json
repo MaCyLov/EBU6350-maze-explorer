@@ -1,0 +1,18 @@
+{
+  "groups": {
+    "off": {
+      "mean": 0.2704264458552873,
+      "minimum": 0.2704264458552873,
+      "maximum": 0.2704264458552873,
+      "identical": true
+    },
+    "on": {
+      "mean": 0.2704264458552873,
+      "minimum": 0.2704264458552873,
+      "maximum": 0.2704264458552873,
+      "identical": true
+    }
+  },
+  "reduction_pct": 0.0,
+  "supported": false
+}
