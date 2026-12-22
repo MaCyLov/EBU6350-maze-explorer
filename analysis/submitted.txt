@@ -1,0 +1,17 @@
+== runs/video2
+PASS wallmap.csv
+PASS pose_log.csv
+PASS signs_found.csv
+PASS signs
+PASS confidence_log.csv
+PASS exploration_times.csv
+maze850 1797907966 goal 1616.19 duration 1616.544
+visited/reachable 164 164 wall accuracy 1.0 correct/found 12 12 exact incl side 12
+error mean/max (cm) 0.249 2.293 check errors (cm) [0.5  0.58 0.34 0.37 0.31]
+ice 0 11 7 first 536.512 last 538.176
+ice 1 7 3 first 72.192 last 73.856
+Matched samples 50517 from 0.032 to 1616.544
+First goal s 1616.192 estimated s 1616.192 earlier visits 163 / 163
+Shortest / planned / driven edges 41 41 41
+Events above 10 cm 0 checks below 3 cm / all 5 5
+All other reachable cells before goal: True
