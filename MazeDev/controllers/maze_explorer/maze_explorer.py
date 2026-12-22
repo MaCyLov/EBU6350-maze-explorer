@@ -176,6 +176,11 @@ class Explorer:
             if dist < .195:
                 self.photo(self.cell)
 
+    def ice_edges(self, d):
+        self.grid.observe(self.cell, d, False)
+        for side in ((d+1)%4, (d-1)%4):
+            self.grid.observe(self.cell, side, True)
+
     def drive(self, d):
         self.turn(d)
         nxt = neighbour(self.cell, d)
@@ -186,15 +191,28 @@ class Explorer:
         self.cam.enable(self.dt)
         self.step()
         self.step()
-        if ice_ahead(self.cam.getImage()) and nxt != GOAL:
+        if ice_ahead(self.cam.getImage()) and nxt != GOAL and dist > .43:
             self.ice_cells.add(nxt)
             print(f'[ice] t={self.t} ahead={nxt} heading={SIDE[d]}')
         self.cam.disable()
         crossing = self.cell in self.ice_cells or nxt in self.ice_cells
+        # Carry momentum across the patch. Restarting from rest with one
+        # wheel on ice can turn encoder motion into almost pure wheel spin.
+        beyond = neighbour(nxt, d)
+        coast = nxt in self.ice_cells and (beyond != GOAL or self.out.end)
         captured = entered = False
+        peak = 0.
         for i in range(180):
             dx, dy = x - self.x, y - self.y
             remaining = (dx, dy, -dx, -dy)[d]
+            if coast and remaining <= .008:
+                self.cell = nxt
+                self.grid.visited.add(nxt)
+                self.ice_edges(d)
+                self.out.record(self.grid, self.t)
+                nxt, coast, entered = beyond, False, False
+                x, y = centre(nxt)
+                continue
             if remaining < .125 and not entered:
                 entered = True
 
@@ -214,6 +232,7 @@ class Explorer:
                 steer = clip(10 * self.angle(), 1.0)
             else:
                 steer = clip(14 * (self.angle() + target), 2.2)
+            peak = max(peak, abs(self.angle()))
             self.step(min(7.35, remaining * 950), steer, ray)
             if RULE_ON and self.confidence < .5 and self.t > self.cooldown:
                 self.check()
@@ -223,7 +242,7 @@ class Explorer:
         self.turn(d)
         self.fix(self.distance())
         if self.cell in self.ice_cells:
-            print(f'[recovery] t={self.t} exited={self.cell} yaw_residual={self.angle():.4f}')
+            print(f'[recovery] t={self.t} exited={self.cell} peak={peak:.4f} yaw_residual={self.angle():.4f}')
         self.cell = nxt
         new = nxt not in self.grid.visited
         self.grid.visited.add(nxt)
@@ -231,9 +250,7 @@ class Explorer:
         if new and nxt in self.ice_cells and self.range > .195:
             # The brief restricts ice to straight, sign-free corridors. Confirm
             # forward clearance and avoid a pivot with one wheel on the patch.
-            self.grid.observe(nxt, d, False)
-            for side in ((d+1)%4, (d-1)%4):
-                self.grid.observe(nxt, side, True)
+            self.ice_edges(d)
         elif new:
             self.scan()
         print(f'[cell] {self.t} {nxt} {SIDE[d]} x={self.x:.3f} y={self.y:.3f} a={self.yaw:.3f} visited={len(self.grid.visited)} signs={len(self.out.signs)}')
@@ -255,8 +272,9 @@ class Explorer:
             print('[plan]', path)
             if not path:
                 raise End('no known path to goal')
-            for d in path:
-                self.drive(d)
+            while path:
+                self.drive(path[0])
+                path = self.grid.route(self.cell, self.face, True)
             raise End('path exhausted')
         except End as reason:
             for m in self.motors:

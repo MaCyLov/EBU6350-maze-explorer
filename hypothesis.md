@@ -12,3 +12,7 @@ Tue Dec 22 02:41:51 UTC 2026
 ## Calibration amendment before any fixed-layout trials
 Two random engineering runs showed many interventions below 3 cm caused by ordinary steering slip. Retain the same rule and hypothesis but replace the 0.055 rad divisor by 0.16 rad to reject transient skid. Use a 1.5 s cooldown and a 0.75 exponential smoothing factor on range residuals. The signed turning discrepancy retains 0.86 of its previous value per sample. The threshold remains 0.5. The 0.032 m range scale is unchanged.
 Tue Dec 22 02:45:31 UTC 2026
+
+## Trial setup note
+A preliminary ON launch did not capture controller stdout. Its pose log stopped at 187.648 s after a restart on ice. This diagnostic is archived separately as console_pilot. Before the six measured trials we changed the common locomotion policy to coast through straight ice cells. The registered confidence function, effect size, seed, stop criteria and comparison remain as above. No OFF data were collected in the pilot.
+Tue Dec 22 02:49:58 UTC 2026

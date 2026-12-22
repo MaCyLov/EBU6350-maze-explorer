@@ -33,7 +33,7 @@ def trial(condition, number, dest):
         print('Starting', name, flush=True)
         with log.open('w') as output:
             proc = subprocess.Popen([str(WEBOTS/'Contents/MacOS/webots'), '--mode=fast','--batch',
-                                     '--port=1248','--no-rendering',str(proj/'worlds/random_maze.wbt')],
+                                     '--stdout','--stderr','--port=1248','--no-rendering',str(proj/'worlds/random_maze.wbt')],
                                     env=env, stdout=output, stderr=subprocess.STDOUT)
             try:
                 deadline = time.monotonic() + 240
