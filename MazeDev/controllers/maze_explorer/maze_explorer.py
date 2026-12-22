@@ -7,7 +7,7 @@ from PIL import Image
 from controller import Robot
 from grid import Grid, centre, neighbour, SIDE, GOAL
 from outputs import Evidence
-from vision import templates, recognise
+from vision import templates, recognise, ice_ahead
 
 RULE_ON = True
 TRIAL = os.environ.get('CR_TRIAL', '')
@@ -50,6 +50,7 @@ class Explorer:
         for device in [*self.enc, *self.ps, self.tof, self.gyro]:
             device.enable(self.dt)
         self.masks = templates()
+        self.ice_cells = set()
         self.cooldown = self.residual = self.slip = 0.
         self.confidence = 1.
         self.grid.visited.add(self.cell)
@@ -82,6 +83,10 @@ class Explorer:
             raise End('600s')
         if TRIAL in ('on', 'off') and max(p.getValue() for p in self.ps) > 1000:
             raise End('proximity')
+        if self.out.end and self.x > 3.5 and self.y < -3.5 and not self.out.goal:
+            self.out.goal = self.t
+            self.grid.visited.add(GOAL)
+            self.out.record(self.grid, self.t)
         if self.out.end and self.x > 3.54 and self.y < -3.54:
             self.out.goal = self.out.goal or self.t
             self.grid.visited.add(GOAL)
@@ -95,7 +100,7 @@ class Explorer:
 
     def turn(self, direction):
         self.face = direction
-        for i in range(240):
+        for i in range(560):
             error = self.angle()
             if abs(error) < .009:
                 self.step()
@@ -178,14 +183,21 @@ class Explorer:
         dist = self.distance()
         self.fix(dist)
         ray = self.axis() + dist
+        self.cam.enable(self.dt)
+        self.step()
+        self.step()
+        if ice_ahead(self.cam.getImage()) and nxt != GOAL:
+            self.ice_cells.add(nxt)
+            print(f'[ice] t={self.t} ahead={nxt} heading={SIDE[d]}')
+        self.cam.disable()
+        crossing = self.cell in self.ice_cells or nxt in self.ice_cells
         captured = entered = False
         for i in range(180):
             dx, dy = x - self.x, y - self.y
             remaining = (dx, dy, -dx, -dy)[d]
             if remaining < .125 and not entered:
                 entered = True
-                if self.out.end and nxt == GOAL:
-                    self.out.goal = self.t
+
                 self.out.record(self.grid, self.t)
             if remaining < .002:
                 break
@@ -197,7 +209,11 @@ class Explorer:
                 break
             lateral = (dy, -dx, -dy, dx)[d]
             target = clip(atan2(lateral, max(.08, remaining)), .14)
-            steer = clip(14 * (self.angle() + target), 3.)
+            # Do not turn to centre the chassis while one wheel is on ice.
+            if crossing:
+                steer = clip(10 * self.angle(), 1.0)
+            else:
+                steer = clip(14 * (self.angle() + target), 2.2)
             self.step(min(7.35, remaining * 950), steer, ray)
             if RULE_ON and self.confidence < .5 and self.t > self.cooldown:
                 self.check()
@@ -206,11 +222,19 @@ class Explorer:
         self.step()
         self.turn(d)
         self.fix(self.distance())
+        if self.cell in self.ice_cells:
+            print(f'[recovery] t={self.t} exited={self.cell} yaw_residual={self.angle():.4f}')
         self.cell = nxt
         new = nxt not in self.grid.visited
         self.grid.visited.add(nxt)
         self.out.record(self.grid, self.t)
-        if new:
+        if new and nxt in self.ice_cells and self.range > .195:
+            # The brief restricts ice to straight, sign-free corridors. Confirm
+            # forward clearance and avoid a pivot with one wheel on the patch.
+            self.grid.observe(nxt, d, False)
+            for side in ((d+1)%4, (d-1)%4):
+                self.grid.observe(nxt, side, True)
+        elif new:
             self.scan()
         print(f'[cell] {self.t} {nxt} {SIDE[d]} x={self.x:.3f} y={self.y:.3f} a={self.yaw:.3f} visited={len(self.grid.visited)} signs={len(self.out.signs)}')
 

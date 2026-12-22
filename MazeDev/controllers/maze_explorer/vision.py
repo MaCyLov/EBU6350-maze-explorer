@@ -45,3 +45,10 @@ def recognise(image, distance, masks):
     if best[top] > .72 and best[top] - best[second] > .035:
         return int(top), float(best[top])
     return None
+
+
+def ice_ahead(frame):
+    """Test the projected near-floor strip, excluding distant signs and sky."""
+    b, g, r = np.frombuffer(frame, np.uint8).reshape(120, 160, 4)[86:108, 20:140, :3].astype(int).transpose(2, 0, 1)
+    ice = (b > r + 9) & (g > r + 5) & (b > 120)
+    return bool(ice.sum() > 470)
