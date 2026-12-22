@@ -37,6 +37,9 @@ confidence_log.csv contains only the header. Normal grid fixes continue.
 Task A also samples side IR during the existing cell-centre measurement
 and uses nearby transverse walls at ordinary turns on the final route.
 These passive updates run in both experimental conditions.
+On a straight, non-icy segment the existing ice camera frame also
+provides a cross-track estimate from the floor seam. A missing or
+inconsistent seam is ignored. This is a passive Task A observation.
 
 EXPERIMENT ONLY
 Before launching Webots, set MAZE_MAP=maze417 and MAZE_SIGN_SEED=12345.

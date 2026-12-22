@@ -7,7 +7,7 @@ from PIL import Image
 SRC = Path(__file__).resolve().parents[1] / 'MazeDev/controllers/maze_explorer'
 sys.path.insert(0, str(SRC))
 from grid import GOAL, Grid, centre
-from vision import ice_ahead, recognise, templates
+from vision import floor_offset, ice_ahead, recognise, templates
 
 
 def test_coordinate_frame():
@@ -55,3 +55,26 @@ def test_ice_is_local_to_near_floor():
     assert not ice_ahead(frame.tobytes())
     frame[86:108, 25:75] = [220, 205, 180, 255]
     assert ice_ahead(frame.tobytes())
+
+
+def test_floor_seam_projection_and_steering():
+    for offset, heading in [(.024, .01), (-.017, -.014), (0., .012)]:
+        frame = np.zeros((120, 160, 4), dtype=np.uint8)
+        for y in range(90, 118):
+            scale = .028 / (y + .5 - 60)
+            x = round(80 + (offset - (.03 + 179*scale)*heading)/scale)
+            frame[y, :x] = [72, 74, 102, 255]
+            frame[y, x:] = [155, 165, 230, 255]
+        assert abs(floor_offset(frame.tobytes(), heading) - offset) < .001
+        frame[90:104] = 0
+        assert floor_offset(frame.tobytes(), heading) is None
+
+
+def test_floor_seam_rejects_ice_and_inconsistent_edges():
+    frame = np.zeros((120, 160, 4), dtype=np.uint8)
+    frame[:, :80] = [220, 205, 180, 255]
+    frame[:, 80:] = [70, 75, 100, 255]
+    assert floor_offset(frame.tobytes(), 0.) is None
+    frame[::2, :60] = [155, 165, 230, 255]
+    frame[1::2, 100:] = [155, 165, 230, 255]
+    assert floor_offset(frame.tobytes(), 0.) is None

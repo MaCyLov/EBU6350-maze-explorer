@@ -6,8 +6,8 @@ from evaluate import ROOT, read_csv
 
 def compare(version):
     rows = []
-    for maze, old in [('maze850', 'video2'), ('maze771', 'rehearsal'),
-                      ('maze977', 'marker'), ('maze417', 'monitor_v2/maze417')]:
+    for maze in ['maze850', 'maze771', 'maze977', 'maze417', 'maze326']:
+        old = ('holdout_v4/' if maze == 'maze326' else 'monitor_v4/') + maze
         baseline = ROOT/'runs'/old
         revised = ROOT/'runs'/version/maze
         assert (baseline/'run_truth.csv').read_bytes() == (revised/'run_truth.csv').read_bytes()
@@ -31,4 +31,4 @@ def compare(version):
 
 
 if __name__ == '__main__':
-    compare('monitor_v4')
+    compare('monitor_v5')

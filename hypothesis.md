@@ -47,3 +47,11 @@ Full maze417 exploration showed 30.89 mm of cross-track drift in v2.
 Use existing side IR readings beside known walls during normal Task A
 sampling in both conditions. Keep the same Task C rule, hypothesis and
 protocol. Repeat the six trials independently of earlier versions.
+
+### Before camera-based lateral correction trials (v5)
+
+The side IR readings in the long corridor remained near their noise floor.
+Offline review of existing ice-detection frames suggests that floor seams
+can constrain cross-track drift. Use the same passive visual correction
+in both conditions. Keep the original Task C rule sentence, 10% hypothesis,
+maze417, seed 12345 and stopping criteria. Do not pool controller versions.

@@ -8,7 +8,7 @@ from controller import Robot
 from grid import Grid, centre, neighbour, SIDE, GOAL
 from outputs import Evidence
 from monitor import OFFSET, PositionMonitor, reference
-from vision import templates, recognise, ice_ahead
+from vision import templates, recognise, ice_ahead, floor_offset
 
 RULE_ON = True
 TRIAL = os.environ.get('CR_TRIAL', '')
@@ -209,6 +209,24 @@ class Explorer:
         for side in ((d+1)%4, (d-1)%4):
             self.grid.observe(self.cell, side, True)
 
+    def correct_lateral(self, frame):
+        # Reuse the routine ice image. No extra measurement or turn.
+        observed = floor_offset(frame, self.angle())
+        if observed is None:
+            return
+        cx, cy = centre(self.cell)
+        dx, dy = self.x - cx, self.y - cy
+        lateral = (dy, -dx, -dy, dx)[self.face]
+        delta = observed - lateral
+        # The image also includes heading drift over its look-ahead distance.
+        # Ignore small discrepancies and reject possible seam mismatches.
+        if .012 < abs(delta) < .045:
+            shift = .7 * delta
+            self.x -= shift * sin(self.face * QUARTER)
+            self.y += shift * cos(self.face * QUARTER)
+            self.yaw = wrap(self.yaw + clip(.12 * shift / .25, .005))
+            print(f'[floor] t={self.t} offset={observed:.4f} shift={shift:.4f}')
+
     def drive(self, d):
         incoming = self.face
         self.turn(d)
@@ -226,11 +244,15 @@ class Explorer:
         self.cam.enable(self.dt)
         self.step()
         self.step()
-        if ice_ahead(self.cam.getImage()) and nxt != GOAL and dist > .43:
+        frame = self.cam.getImage()
+        ice = ice_ahead(frame)
+        if ice and nxt != GOAL and dist > .43:
             self.ice_cells.add(nxt)
             print(f'[ice] t={self.t} ahead={nxt} heading={SIDE[d]}')
         self.cam.disable()
         crossing = self.cell in self.ice_cells or nxt in self.ice_cells
+        if not crossing and not ice and incoming == d and abs(self.angle()) < .02:
+            self.correct_lateral(frame)
         # Carry momentum across the patch. Restarting from rest with one
         # wheel on ice can turn encoder motion into almost pure wheel spin.
         beyond = neighbour(nxt, d)

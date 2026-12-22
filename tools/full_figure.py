@@ -38,4 +38,4 @@ for row in read_csv(folder/'signs_found.csv')[1:]:
             bbox=dict(boxstyle='circle,pad=0.18',fc='#134697',ec='none'))
 ax.set(xticks=[],yticks=[],xlim=(-.1,15.1),ylim=(15.1,-.1),aspect='equal')
 ax.axis('off')
-fig.savefig(ROOT/'analysis/route.png',dpi=260)
+fig.savefig(Path(sys.argv[2]) if len(sys.argv)>2 else ROOT/'analysis/route.png',dpi=260)
