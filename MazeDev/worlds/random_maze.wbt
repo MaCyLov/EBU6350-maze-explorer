@@ -1,0 +1,629 @@
+#VRML_SIM R2025a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/floors/protos/Floor.proto"
+EXTERNPROTO "../protos/EpuckIce.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/robots/gctronic/e-puck/protos/E-puckGroundSensors.proto"
+
+WorldInfo {
+  info [
+    "EBU6350 Cognitive Robotic Systems: random maze project"
+    "Random maze project: at every launch the supervisor loads one of the 1000 mazes in mazes/ and places the 12 signs and two low-friction ice patches (friction 0.05) at random. MAZE_MAP=mazeXXX and MAZE_SIGN_SEED=n force a particular run."
+  ]
+  title "Random maze (1000 maps)"
+  basicTimeStep 32
+  contactProperties [
+    ContactProperties {
+      material1 "ice"
+      material2 "default"
+      coulombFriction [ 0.05 ]
+      bounce 0
+    }
+  ]
+}
+Viewpoint {
+  orientation -0.5773502691896258 0.5773502691896258 0.5773502691896258 2.0944
+  position 1.875 -1.875 5.2
+  follow ""
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+Floor {
+  translation 1.875 -1.875 0
+  size 4 4
+  tileSize 0.25 0.25
+}
+DEF START_MARKER Solid {
+  translation 0.125 -0.125 0.0005
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.1 0.8 0.1
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.2 0.2 0.001
+      }
+    }
+  ]
+  name "start marker"
+}
+DEF GOAL_MARKER Solid {
+  translation 3.625 -3.625 0.0005
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.1 0.1
+        roughness 1
+        metalness 0
+      }
+      geometry Box {
+        size 0.2 0.2 0.001
+      }
+    }
+  ]
+  name "goal marker"
+}
+DEF WALLS_HOLDER Group {
+  children [
+  ]
+}
+DEF ICE_0 Solid {
+  translation -1 -1.5 0.0002
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.75 0.9 1 transparency 0.25 roughness 0.1 metalness 0 }
+      geometry Box { size 0.25 0.125 0.0002 }
+    }
+  ]
+  name "ice patch 0"
+}
+DEF ICE_1 Solid {
+  translation -1 -2 0.0002
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.75 0.9 1 transparency 0.25 roughness 0.1 metalness 0 }
+      geometry Box { size 0.25 0.125 0.0002 }
+    }
+  ]
+  name "ice patch 1"
+}
+DEF SIGN_0 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_0_TEX ImageTexture {
+          url [
+            "textures/sign_0.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 0"
+}
+DEF SIGN_1 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_1_TEX ImageTexture {
+          url [
+            "textures/sign_1.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 1"
+}
+DEF SIGN_2 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_2_TEX ImageTexture {
+          url [
+            "textures/sign_2.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 2"
+}
+DEF SIGN_3 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_3_TEX ImageTexture {
+          url [
+            "textures/sign_3.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 3"
+}
+DEF SIGN_4 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_4_TEX ImageTexture {
+          url [
+            "textures/sign_4.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 4"
+}
+DEF SIGN_5 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_5_TEX ImageTexture {
+          url [
+            "textures/sign_5.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 5"
+}
+DEF SIGN_6 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_6_TEX ImageTexture {
+          url [
+            "textures/sign_6.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 6"
+}
+DEF SIGN_7 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_7_TEX ImageTexture {
+          url [
+            "textures/sign_7.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 7"
+}
+DEF SIGN_8 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_8_TEX ImageTexture {
+          url [
+            "textures/sign_8.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 8"
+}
+DEF SIGN_9 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_9_TEX ImageTexture {
+          url [
+            "textures/sign_9.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 9"
+}
+DEF SIGN_10 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_10_TEX ImageTexture {
+          url [
+            "textures/sign_10.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 10"
+}
+DEF SIGN_11 Solid {
+  translation -1 -1 0
+  rotation 0 0 1 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColorMap DEF SIGN_11_TEX ImageTexture {
+          url [
+            "textures/sign_11.png"
+          ]
+          filtering 0
+        }
+        roughness 1
+        metalness 0
+      }
+      geometry IndexedFaceSet {
+        coord Coordinate {
+          point [
+            0 0.04 0.01
+            0 -0.04 0.01
+            0 -0.04 0.09
+            0 0.04 0.09
+          ]
+        }
+        texCoord TextureCoordinate {
+          point [
+            0 0
+            1 0
+            1 1
+            0 1
+          ]
+        }
+        coordIndex [
+          0, 1, 2, 3, -1
+        ]
+        texCoordIndex [
+          0, 1, 2, 3, -1
+        ]
+      }
+    }
+  ]
+  name "sign 11"
+}
+DEF EPUCK EpuckIce {
+  translation 0.1250 -0.1250 0
+  rotation 0 0 1 0
+  controller "maze_explorer"
+  version "2"
+  camera_width 160
+  camera_height 120
+  groundSensorsSlot [
+    E-puckGroundSensors {
+    }
+  ]
+}
+DEF SUPERVISOR Robot {
+  name "maze supervisor"
+  controller "maze_supervisor"
+  supervisor TRUE
+}

@@ -1,0 +1,15 @@
+.dev/
+.venv/
+*.pyc
+__pycache__/
+.pytest_cache/
+.DS_Store
+.idea/
+ProjectPack/
+*.zip
+*.pdf
+*.docx
+MazeDev/controllers/*/*.csv
+MazeDev/controllers/maze_explorer/signs/
+MazeDev/worlds/.*.wbproj
+runs/
