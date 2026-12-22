@@ -13,3 +13,9 @@ MazeDev/controllers/*/*.csv
 MazeDev/controllers/maze_explorer/signs/
 MazeDev/worlds/.*.wbproj
 runs/
+
+!deliverables/
+!deliverables/*.pdf
+!deliverables/*.docx
+!deliverables/*.mp4
+!deliverables/*.zip
