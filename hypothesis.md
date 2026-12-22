@@ -32,3 +32,11 @@ same sign. Use their smallest magnitude divided by 0.040 m as S in
 1/(1+S). Angular skid alone is not evidence of translation error.
 Keep the 1.5 s cooldown. Recheck the same wall after stopping and aligning.
 Also count unnecessary firings and check peak error on full layouts.
+
+### Before the final-route follow-up (v3)
+
+The v2 full run on maze771 reached 30.08 mm just before goal entry.
+Apply the existing transverse heading calibration to ordinary 90-degree
+turns on the final route, without extra stops. No change to the rule or
+hypothesis. Repeat all six trials with the same v3 source. The pilot
+v2 OFF1 stopped at 600 s but lacked referee files on shutdown.

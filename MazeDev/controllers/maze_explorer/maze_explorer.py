@@ -184,11 +184,18 @@ class Explorer:
             self.grid.observe(self.cell, side, True)
 
     def drive(self, d):
+        incoming = self.face
         self.turn(d)
         nxt = neighbour(self.cell, d)
         x, y = centre(nxt)
         dist = self.distance()
+        old_x, old_y = self.x, self.y
         self.fix(dist)
+        # On the final route there are no scans. A normal right-angle
+        # turn exposes cross-track drift from the preceding straight run.
+        if self.out.end and (incoming - d) % 2 and dist < .42:
+            lateral = (self.y-old_y, old_x-self.x, old_y-self.y, self.x-old_x)[incoming]
+            self.yaw = wrap(self.yaw + clip(.12 * lateral / .25, .005))
         ray = reference(self.axis(), dist)
         self.cam.enable(self.dt)
         self.step()

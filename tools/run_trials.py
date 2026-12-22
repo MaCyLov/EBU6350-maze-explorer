@@ -51,7 +51,7 @@ def trial(condition, number, dest, maze='maze417', seed=12345, port=1248, *, dia
                 if proc.poll() is None:
                     proc.terminate()
                     try:
-                        proc.wait(timeout=12)
+                        proc.wait(timeout=30)
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
@@ -68,7 +68,7 @@ def trial(condition, number, dest, maze='maze417', seed=12345, port=1248, *, dia
 
 
 if __name__ == '__main__':
-    target = ROOT/'runs'/'task_c_v2'
+    target = ROOT/'runs'/'task_c_v3'
     for name in (sys.argv[1:] or ['on1','on2','on3','off1','off2','off3']):
         if name not in ('on1','on2','on3','off1','off2','off3'):
             raise ValueError(name)

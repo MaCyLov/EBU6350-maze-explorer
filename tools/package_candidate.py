@@ -6,16 +6,16 @@ from evaluate import ROOT, read_csv
 
 def build():
     src = ROOT/'MazeDev/controllers/maze_explorer'
-    run = ROOT/'runs/monitor_v2/maze850'
+    run = ROOT/'runs/monitor_v3/maze850'
     assert main(run) == 0
     assert read_csv(run/'run_truth.csv')[1][:2] == ['maze850', '1797907966']
     assert 'GOAL reached' in (run/'console.log').read_text()
     assert len(list((run/'signs').glob('sign_*.png'))) == 12
     for file in src.glob('*.py'):
-        for folder in [run, *(ROOT/'runs/task_c_v2'/f'{mode}{i}'
+        for folder in [run, *(ROOT/'runs/task_c_v3'/f'{mode}{i}'
                              for mode in ['on','off'] for i in range(1,4))]:
             assert file.read_bytes() == (folder/file.name).read_bytes()
-    target = ROOT/'deliverables/Webots-TaskC-v2.zip'
+    target = ROOT/'deliverables/Webots-TaskC-v3.zip'
     # Preserve the stable package's allow-list. Replace all student outputs
     # from one complete run, never from a working copy or the diagnostic.
     with ZipFile(ROOT/'deliverables/Webots-project.zip') as stable:

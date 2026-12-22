@@ -11,11 +11,11 @@ from evaluate import matched, ROOT, read_csv
 
 
 def analyse():
-    out = ROOT/'analysis/task_c_v2'
+    out = ROOT/'analysis/task_c_v3'
     out.mkdir(exist_ok=True)
     fig, ax = plt.subplots(figsize=(7,3.35), layout='constrained')
     trials, events, groups, samples = [], [], {}, {}
-    base = ROOT/'runs/task_c_v2'
+    base = ROOT/'runs/task_c_v3'
     for mode, colour in [('off','#c25117'), ('on','#006c86')]:
         means, curves = [], []
         for i, style in enumerate(['-', '--', ':'],1):
