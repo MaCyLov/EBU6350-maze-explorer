@@ -1,0 +1,11 @@
+source,maze,visited,reachable,mean_mm,peak_mm,checks,unnecessary,low_error_no_check,goal_s,shortest,driven
+runs/monitor_v4/maze850,maze850,164,164,2.29,24.676,0,0,True,1614.752,41,41
+runs/monitor_v5/maze850,maze850,164,164,2.29,24.676,0,0,True,1614.752,41,41
+runs/monitor_v4/maze771,maze771,204,204,2.251,24.408,0,0,True,1996.832,51,51
+runs/monitor_v5/maze771,maze771,204,204,2.204,24.408,0,0,True,1995.424,51,51
+runs/monitor_v4/maze977,maze977,196,196,2.353,26.498,0,0,True,1921.824,49,49
+runs/monitor_v5/maze977,maze977,196,196,2.353,26.498,0,0,True,1921.824,49,49
+runs/monitor_v4/maze417,maze417,194,194,2.664,30.892,0,0,False,1856.768,49,49
+runs/monitor_v5/maze417,maze417,194,194,2.595,23.429,0,0,True,1857.664,49,49
+runs/holdout_v4/maze326,maze326,188,188,2.608,26.272,0,0,True,1793.888,47,47
+runs/monitor_v5/maze326,maze326,188,188,2.474,26.272,0,0,True,1795.648,47,47
